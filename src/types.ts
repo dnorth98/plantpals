@@ -23,6 +23,7 @@ export interface Env {
   LATEST_FW_VERSION?: string;
   LATEST_FW_URL?: string;
   SITE_ADMIN_EMAILS?: string;
+  REQUIRE_EMAIL_VERIFICATION?: string;
 }
 
 export interface SessionContext {
@@ -51,6 +52,7 @@ export interface UserRow {
   password_hash: string;
   token_version: number;
   email_alerts_enabled: number;
+  email_verified: number;
   created_at: number;
   updated_at: number;
   last_login_at: number | null;

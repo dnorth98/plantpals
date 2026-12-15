@@ -241,6 +241,10 @@ function renderAuthView(mode = "login", extra = {}) {
             ${mode === "signup" ? "Have an account? Sign In" : "New? Create Household"}
           </button>
         </div>
+        <div id="resend-verify-wrap" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:13px;">
+          <span style="color:var(--muted);">Need a new verification link?</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="resend-verify-btn" style="margin-left:6px;">Resend Email</button>
+        </div>
       </form>
     </div>`;
 
@@ -248,20 +252,61 @@ function renderAuthView(mode = "login", extra = {}) {
     renderAuthView(mode === "signup" ? "login" : "signup");
   });
 
+  $("#resend-verify-btn").addEventListener("click", async () => {
+    const email = $("#auth-email").value.trim();
+    if (!email) return showToast("Enter your email first");
+    try {
+      await api("/api/auth/resend-verification", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      });
+      showToast("Verification email sent! Check your inbox.");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
   $("#auth-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
       const endpoint = mode === "signup" ? "/api/auth/signup" : "/api/auth/login";
+      const emailVal = $("#auth-email").value;
       const payload = {
-        email: $("#auth-email").value,
+        email: emailVal,
         password: $("#auth-pw").value,
         ...(mode === "signup"
           ? { display_name: $("#auth-name").value, household_name: $("#auth-house").value }
           : {}),
       };
-      await api(endpoint, { method: "POST", body: JSON.stringify(payload) });
+      const res = await api(endpoint, { method: "POST", body: JSON.stringify(payload) });
+      if (res.verification_required) {
+        mainEl.innerHTML = `
+          <div class="card auth-card" style="text-align:center;">
+            <div style="font-size:36px;margin-bottom:8px;">📬</div>
+            <h2 style="margin-top:0;">Check your inbox</h2>
+            <p style="color:var(--muted);font-size:14px;">
+              We sent a verification link to <strong>${esc(res.email || emailVal)}</strong>. Click the link in that email to activate your account.
+            </p>
+            <div class="btn-row" style="justify-content:center;">
+              <button type="button" class="btn btn-secondary" id="inbox-resend-btn">Resend Email</button>
+              <button type="button" class="btn" id="inbox-login-btn">Back to Sign In</button>
+            </div>
+          </div>`;
+        $("#inbox-resend-btn").addEventListener("click", async () => {
+          await api("/api/auth/resend-verification", {
+            method: "POST",
+            body: JSON.stringify({ email: res.email || emailVal }),
+          });
+          showToast("Verification email resent!");
+        });
+        $("#inbox-login-btn").addEventListener("click", () => renderAuthView("login"));
+        return;
+      }
       await boot();
     } catch (err) {
+      if (String(err.message || "").toLowerCase().includes("verify your email")) {
+        $("#resend-verify-wrap")?.classList.remove("hidden");
+      }
       showToast(err.message);
     }
   });
@@ -1320,6 +1365,30 @@ async function renderHouseholdView() {
 async function boot() {
   const path = window.location.pathname;
   const params = new URLSearchParams(window.location.search);
+
+  if (path === "/verify" && params.get("token")) {
+    mainEl.innerHTML = `<div class="loading-state">Verifying your email address...</div>`;
+    try {
+      await api("/api/auth/verify-email", {
+        method: "POST",
+        body: JSON.stringify({ token: params.get("token") }),
+      });
+      history.replaceState({}, "", "/");
+      showToast("Email verified! Welcome to PlantPals.");
+    } catch (err) {
+      history.replaceState({}, "", "/");
+      mainEl.innerHTML = `
+        <div class="card auth-card" style="text-align:center;">
+          <h2 style="margin-top:0;">Verification Failed</h2>
+          <p style="color:var(--muted);font-size:14px;">${esc(err.message)}</p>
+          <div class="btn-row" style="justify-content:center;">
+            <button type="button" class="btn" id="verify-err-login">Back to Sign In</button>
+          </div>
+        </div>`;
+      $("#verify-err-login").addEventListener("click", () => renderAuthView("login"));
+      return;
+    }
+  }
 
   if (path === "/invite" && params.get("token")) {
     try {

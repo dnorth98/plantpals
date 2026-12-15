@@ -152,6 +152,39 @@ export async function sendInviteEmail(
   );
 }
 
+export async function sendVerificationEmail(
+  env: Env,
+  opts: { toEmail: string; verifyUrl: string; displayName?: string }
+): Promise<{ sent: boolean; error: string }> {
+  const greeting = opts.displayName?.trim() ? `Hi ${escapeHtml(opts.displayName.trim())},` : "Hi there,";
+  const safeUrl = escapeHtml(opts.verifyUrl);
+  const logoUrl = `${originFromUrl(opts.verifyUrl)}/icons/icon-192.png`;
+  const bodyHtml = `
+    <p style="margin:0 0 12px;font-size:15px;color:#334155;line-height:1.55;">${greeting}</p>
+    <p style="margin:0 0 20px;font-size:15px;color:#334155;line-height:1.55;">
+      Thanks for signing up for <strong>PlantPals</strong>! Please verify your email address to activate your household account.
+    </p>
+    <p style="margin:0 0 22px;">
+      <a href="${safeUrl}" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;padding:12px 22px;border-radius:10px;">
+        Verify Email Address
+      </a>
+    </p>
+    <p style="margin:0;font-size:12px;color:#64748b;line-height:1.5;">
+      This verification link expires in 24 hours. If you didn't create this account, you can safely ignore this email.<br/>
+      <a href="${safeUrl}" style="color:#15803d;word-break:break-all;">${safeUrl}</a>
+    </p>`;
+  const textBody =
+    `Verify your PlantPals email address (expires in 24 hours):\n${opts.verifyUrl}\n\n` +
+    `If you didn't create this account, you can safely ignore this email.\n`;
+  return sendEmail(
+    env,
+    opts.toEmail,
+    "Verify your PlantPals email address",
+    wrapCardHtml("Verify your email", "Confirm your email address to start monitoring your plants.", logoUrl, bodyHtml),
+    textBody
+  );
+}
+
 export async function sendPasswordResetEmail(
   env: Env,
   opts: { toEmail: string; resetUrl: string; accountLabel: string }

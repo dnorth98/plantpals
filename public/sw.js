@@ -1,4 +1,4 @@
-const CACHE_NAME = "plantpals-shell-v7";
+const CACHE_NAME = "plantpals-shell-v8";
 const SHELL_ASSETS = [
   "/",
   "/index.html",

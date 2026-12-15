@@ -10,7 +10,7 @@ export async function getUserByEmail(db: D1Database, email: string): Promise<Use
   return (
     (await db
       .prepare(
-        "SELECT id, email, display_name, password_hash, token_version, email_alerts_enabled, created_at, updated_at, last_login_at FROM users WHERE email = ?"
+        "SELECT id, email, display_name, password_hash, token_version, email_alerts_enabled, email_verified, created_at, updated_at, last_login_at FROM users WHERE email = ?"
       )
       .bind(norm)
       .first<UserRow>()) || null
@@ -21,7 +21,7 @@ export async function getUserById(db: D1Database, userId: string): Promise<UserR
   return (
     (await db
       .prepare(
-        "SELECT id, email, display_name, password_hash, token_version, email_alerts_enabled, created_at, updated_at, last_login_at FROM users WHERE id = ?"
+        "SELECT id, email, display_name, password_hash, token_version, email_alerts_enabled, email_verified, created_at, updated_at, last_login_at FROM users WHERE id = ?"
       )
       .bind(userId)
       .first<UserRow>()) || null
@@ -30,17 +30,18 @@ export async function getUserById(db: D1Database, userId: string): Promise<UserR
 
 export async function createUser(
   db: D1Database,
-  opts: { email: string; displayName: string; passwordHash: string }
+  opts: { email: string; displayName: string; passwordHash: string; emailVerified?: boolean }
 ): Promise<UserRow> {
   const now = Math.floor(Date.now() / 1000);
   const id = generateId("usr");
   const email = opts.email.trim().toLowerCase();
   const displayName = opts.displayName.trim().slice(0, 48) || email.split("@")[0];
+  const emailVerified = opts.emailVerified === false ? 0 : 1;
   await db
     .prepare(
-      "INSERT INTO users (id, email, display_name, password_hash, token_version, email_alerts_enabled, created_at, updated_at) VALUES (?, ?, ?, ?, 0, 1, ?, ?)"
+      "INSERT INTO users (id, email, display_name, password_hash, token_version, email_alerts_enabled, email_verified, created_at, updated_at) VALUES (?, ?, ?, ?, 0, 1, ?, ?, ?)"
     )
-    .bind(id, email, displayName, opts.passwordHash, now, now)
+    .bind(id, email, displayName, opts.passwordHash, emailVerified, now, now)
     .run();
   return {
     id,
@@ -49,6 +50,7 @@ export async function createUser(
     password_hash: opts.passwordHash,
     token_version: 0,
     email_alerts_enabled: 1,
+    email_verified: emailVerified,
     created_at: now,
     updated_at: now,
     last_login_at: null,
@@ -164,6 +166,42 @@ export async function clearLoginFailures(db: D1Database, ip: string, email: stri
   if (cleanEmail) {
     await db.prepare("DELETE FROM login_attempts WHERE key = ?").bind(`email:${cleanEmail}`).run();
   }
+}
+
+export async function createEmailVerification(
+  db: D1Database,
+  user: UserRow,
+  ttlSec = 86400
+): Promise<string> {
+  const rawToken = generateUrlSafeToken(32);
+  const tokenHash = await sha256Hex(rawToken);
+  const now = Math.floor(Date.now() / 1000);
+  await db.prepare("DELETE FROM email_verifications WHERE user_id = ?").bind(user.id).run();
+  await db
+    .prepare(
+      "INSERT INTO email_verifications (token_hash, user_id, email, created_at, expires_at) VALUES (?, ?, ?, ?, ?)"
+    )
+    .bind(tokenHash, user.id, user.email, now, now + ttlSec)
+    .run();
+  return rawToken;
+}
+
+export async function consumeEmailVerification(
+  db: D1Database,
+  rawToken: string
+): Promise<UserRow | null> {
+  const tokenHash = await sha256Hex(String(rawToken || "").trim());
+  const now = Math.floor(Date.now() / 1000);
+  const row = await db
+    .prepare("SELECT user_id, expires_at FROM email_verifications WHERE token_hash = ?")
+    .bind(tokenHash)
+    .first<{ user_id: string; expires_at: number }>();
+  if (!row || Number(row.expires_at) <= now) return null;
+  await db.batch([
+    db.prepare("UPDATE users SET email_verified = 1, updated_at = ? WHERE id = ?").bind(now, row.user_id),
+    db.prepare("DELETE FROM email_verifications WHERE user_id = ?").bind(row.user_id),
+  ]);
+  return getUserById(db, row.user_id);
 }
 
 export async function createPasswordReset(

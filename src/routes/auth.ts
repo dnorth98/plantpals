@@ -1,7 +1,9 @@
 import {
   checkLoginRateLimit,
   clearLoginFailures,
+  consumeEmailVerification,
   consumePasswordReset,
+  createEmailVerification,
   createPasswordReset,
   createUser,
   getMembership,
@@ -21,7 +23,7 @@ import {
   verifyPassword,
   verifySessionCookie,
 } from "../lib/crypto.js";
-import { isEmailConfigured, sendPasswordResetEmail } from "../lib/email.js";
+import { isEmailConfigured, sendPasswordResetEmail, sendVerificationEmail } from "../lib/email.js";
 import {
   buildSessionCookie,
   COOKIE_NAME,
@@ -147,23 +149,61 @@ export async function handleAuthRoutes(
     if (password.length < 8) return errorResponse("Password must be at least 8 characters", 400);
 
     const existing = await getUserByEmail(env.DB, email);
-    if (existing) return errorResponse("An account with this email already exists", 409);
+    if (existing) {
+      if (!existing.email_verified) {
+        return jsonResponse(
+          {
+            detail:
+              "This email is already registered and awaiting verification. Check your inbox or resend the verification email.",
+            error:
+              "This email is already registered and awaiting verification. Check your inbox or resend the verification email.",
+            code: "email_unverified",
+          },
+          409
+        );
+      }
+      return errorResponse("An account with this email already exists", 409);
+    }
 
+    const requireVerify = isEmailConfigured(env) || env.REQUIRE_EMAIL_VERIFICATION === "true";
     const passwordHash = await hashPassword(password);
     const user = await createUser(env.DB, {
       email,
       displayName: displayName || email.split("@")[0],
       passwordHash,
+      emailVerified: !requireVerify,
     });
     const tenant = await createTenant(env.DB, {
       name: householdName,
       ownerUserId: user.id,
       timezone: String(body.timezone || "America/Toronto"),
     });
+
+    if (requireVerify) {
+      const rawToken = await createEmailVerification(env.DB, user, 86400);
+      const verifyUrl = `${getAppOrigin(request, env)}/verify?token=${encodeURIComponent(rawToken)}`;
+      const emailRes = await sendVerificationEmail(env, {
+        toEmail: user.email,
+        verifyUrl,
+        displayName: user.display_name,
+      });
+      return jsonResponse(
+        {
+          ok: true,
+          verification_required: true,
+          email: user.email,
+          email_sent: emailRes.sent,
+          message: "Please check your email to verify your account before signing in.",
+        },
+        201
+      );
+    }
+
     const setCookie = await issueSessionCookie(request, env, user, tenant.id);
     return jsonResponse(
       {
         ok: true,
+        verification_required: false,
         user: { id: user.id, email: user.email, display_name: user.display_name, role: "owner" },
         household: tenant,
       },
@@ -195,6 +235,18 @@ export async function handleAuthRoutes(
     }
 
     await clearLoginFailures(env.DB, ip, email);
+
+    if (!user.email_verified) {
+      return jsonResponse(
+        {
+          detail: "Please verify your email address before signing in.",
+          error: "Please verify your email address before signing in.",
+          code: "email_unverified",
+        },
+        403
+      );
+    }
+
     await updateUserLastLogin(env.DB, user.id);
 
     const memberships = await listUserMemberships(env.DB, user.id);
@@ -222,6 +274,68 @@ export async function handleAuthRoutes(
       200,
       { "Set-Cookie": setCookie }
     );
+  }
+
+  if (path === "/api/auth/verify-email" && method === "POST") {
+    let body: Record<string, unknown> = {};
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return errorResponse("Invalid JSON body", 400);
+    }
+    const token = String(body.token || "").trim();
+    if (!token) return errorResponse("Verification token is required", 400);
+
+    const user = await consumeEmailVerification(env.DB, token);
+    if (!user) return errorResponse("Verification link is invalid or has expired", 400);
+
+    await updateUserLastLogin(env.DB, user.id);
+    const memberships = await listUserMemberships(env.DB, user.id);
+    const activeTenantId =
+      memberships[0]?.tenant_id ||
+      (await createTenant(env.DB, { name: `${user.display_name}'s Home`, ownerUserId: user.id })).id;
+
+    const setCookie = await issueSessionCookie(request, env, user, activeTenantId);
+    return jsonResponse(
+      {
+        ok: true,
+        verified: true,
+        user: { id: user.id, email: user.email, display_name: user.display_name },
+      },
+      200,
+      { "Set-Cookie": setCookie }
+    );
+  }
+
+  if (path === "/api/auth/resend-verification" && method === "POST") {
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    let body: Record<string, unknown> = {};
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return errorResponse("Invalid JSON body", 400);
+    }
+    const email = String(body.email || "").trim().toLowerCase();
+    if (!isValidEmail(email)) return errorResponse("Please enter a valid email address", 400);
+
+    if (await checkLoginRateLimit(env.DB, ip, email)) {
+      return errorResponse("Too many requests. Please try again in 15 minutes.", 429);
+    }
+
+    const user = await getUserByEmail(env.DB, email);
+    if (user && !user.email_verified && isEmailConfigured(env)) {
+      const rawToken = await createEmailVerification(env.DB, user, 86400);
+      const verifyUrl = `${getAppOrigin(request, env)}/verify?token=${encodeURIComponent(rawToken)}`;
+      await sendVerificationEmail(env, {
+        toEmail: user.email,
+        verifyUrl,
+        displayName: user.display_name,
+      });
+    }
+    return jsonResponse({
+      ok: true,
+      message: "If an unverified account exists for that email, a new verification link has been sent.",
+    });
   }
 
   if (path === "/api/auth/logout" && method === "POST") {
