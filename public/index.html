@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>PlantPals — Smart Soil &amp; Light Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#14532d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PlantPals" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <a href="#/" class="brand" id="brand-link">
+        <img src="/logo.svg" alt="PlantPals" width="32" height="32" />
+        <span class="brand-name">PlantPals</span>
+      </a>
+      <div class="topbar-actions">
+        <select id="household-select" class="household-pill hidden" aria-label="Switch household"></select>
+        <button id="theme-toggle" class="icon-btn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">
+          ◐
+        </button>
+        <button id="logout-btn" class="text-btn hidden" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content">
+      <div class="loading-state">Loading PlantPals...</div>
+    </main>
+
+    <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Primary navigation">
+      <button type="button" class="nav-item" data-route="plants">
+        <span class="nav-ico">🌿</span>
+        <span class="nav-lbl">Plants</span>
+      </button>
+      <button type="button" class="nav-item" data-route="sensors">
+        <span class="nav-ico">📡</span>
+        <span class="nav-lbl">Sensors</span>
+      </button>
+      <button type="button" class="nav-item" data-route="alerts">
+        <span class="nav-ico-wrap">
+          <span class="nav-ico">🔔</span>
+          <span id="nav-alert-badge" class="nav-badge hidden">0</span>
+        </span>
+        <span class="nav-lbl">Alerts</span>
+      </button>
+      <button type="button" class="nav-item" data-route="claim">
+        <span class="nav-ico">➕</span>
+        <span class="nav-lbl">Add</span>
+      </button>
+      <button type="button" class="nav-item" data-route="household">
+        <span class="nav-ico">🏠</span>
+        <span class="nav-lbl">Household</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

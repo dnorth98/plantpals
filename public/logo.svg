@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="pp-bg" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#16a34a"/>
+      <stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+    <linearGradient id="pp-leaf" x1="36" y1="36" x2="92" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#dcfce7"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#pp-bg)"/>
+  <!-- Wireless signal arcs -->
+  <path d="M84 30a18 18 0 0 1 14 14" stroke="#86efac" stroke-width="5" stroke-linecap="round"/>
+  <path d="M84 40a8 8 0 0 1 4 4" stroke="#bbf7d0" stroke-width="5" stroke-linecap="round"/>
+  <!-- Water droplet + sprouting leaf -->
+  <path d="M64 30C64 30 40 55 40 73a24 24 0 0 0 48 0C88 55 64 30 64 30Z" fill="url(#pp-leaf)"/>
+  <!-- Leaf vein / stem -->
+  <path d="M64 89V58" stroke="#15803d" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M64 74c-6-4-11-4-14-2" stroke="#15803d" stroke-width="4" stroke-linecap="round"/>
+  <path d="M64 67c6-4 11-4 14-2" stroke="#15803d" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,36 @@
+name = "plantpals"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+workers_dev = false
+keep_vars = true
+
+[observability]
+enabled = true
+
+routes = [
+  { pattern = "plantpals.fromthenorth.ca", custom_domain = true }
+]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/health"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "plantpals-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["0 * * * *"]
+
+# Optional R2 bucket for plant photos (set CLOUDFLARE_R2_BUCKET in CI or uncomment):
+# [[r2_buckets]]
+# binding = "PHOTOS"
+# bucket_name = "plantpals-photos"
+
+# Optional Cloudflare Workers AI binding for plant auto-recognition:
+# [ai]
+# binding = "AI"
