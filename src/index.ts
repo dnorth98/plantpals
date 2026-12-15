@@ -1,5 +1,6 @@
 import { evaluateAllTenantAlerts } from "./db/telemetry.js";
 import { errorResponse, jsonResponse, verifyCsrfOrigin } from "./lib/http.js";
+import { handleAdminRoutes } from "./routes/admin.js";
 import { handleAiRoutes } from "./routes/ai.js";
 import { handleAlertRoutes } from "./routes/alerts.js";
 import { handleAuthRoutes, resolveSession } from "./routes/auth.js";
@@ -49,6 +50,9 @@ export default {
       if (!session) {
         return errorResponse("Authentication required", 401);
       }
+
+      const adminRes = await handleAdminRoutes(request, env, session, path, method);
+      if (adminRes) return adminRes;
 
       const houseRes = await handleHouseholdRoutes(request, env, session, path, method);
       if (houseRes) return houseRes;

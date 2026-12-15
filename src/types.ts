@@ -22,6 +22,7 @@ export interface Env {
   VAPID_PUBLIC_KEY?: string;
   LATEST_FW_VERSION?: string;
   LATEST_FW_URL?: string;
+  SITE_ADMIN_EMAILS?: string;
 }
 
 export interface SessionContext {

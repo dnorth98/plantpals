@@ -87,4 +87,50 @@ describe("Multi-Tenant Data Isolation", () => {
     expect(alertsA.status).toBe(200);
     expect(alertsA.data.alerts.length).toBe(0);
   });
+
+  it("restricts /api/admin/* strictly to emails in SITE_ADMIN_EMAILS", async () => {
+    const { env } = await createTestEnv();
+    const adminClient = new TestClient(env);
+    const regularClient = new TestClient(env);
+
+    await adminClient.json("/api/auth/signup", {
+      method: "POST",
+      body: JSON.stringify({
+        email: "admin@example.com",
+        password: "password123",
+        household_name: "Admin Home",
+      }),
+    });
+    await regularClient.json("/api/auth/signup", {
+      method: "POST",
+      body: JSON.stringify({
+        email: "bob@example.com",
+        password: "password123",
+        household_name: "Bob Home",
+      }),
+    });
+    await regularClient.json("/api/devices/claim", {
+      method: "POST",
+      body: JSON.stringify({ device_id: "b0b123456789", plant_name: "Bob Fern" }),
+    });
+
+    // Unset SITE_ADMIN_EMAILS -> everyone gets 403
+    expect((await adminClient.json("/api/admin/overview")).status).toBe(403);
+
+    // Configure SITE_ADMIN_EMAILS
+    env.SITE_ADMIN_EMAILS = "admin@example.com";
+
+    // Regular user still gets 403
+    expect((await regularClient.json("/api/admin/overview")).status).toBe(403);
+    expect((await regularClient.json("/api/admin/devices/b0b123456789", { method: "DELETE" })).status).toBe(403);
+
+    // Site admin gets 200 and sees all households & devices
+    const overview = await adminClient.json<{
+      totals: { households: number; plantpals: number };
+      devices: Array<{ device_id: string }>;
+    }>("/api/admin/overview");
+    expect(overview.status).toBe(200);
+    expect(overview.data.totals.households).toBe(2);
+    expect(overview.data.devices.map((d) => d.device_id)).toContain("b0b123456789");
+  });
 });

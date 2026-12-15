@@ -54,6 +54,7 @@ node scripts/simulate-device.mjs --url http://localhost:8787 --device-id a4cf12f
    - `EMAIL_FROM` — e.g. `PlantPals <noreply@plantpals.fromthenorth.ca>`.
    - `GEMINI_API_KEY` or `OPENAI_API_KEY` — optional vision AI key for plant auto-recognition.
    - `VAPID_PUBLIC_KEY` — optional Web Push VAPID public key.
+   - `SITE_ADMIN_EMAILS` — optional comma-separated list of admin emails for the global `🛡️ Site Admin` overview.
 
 4. **Custom Domain DNS:**
    In Cloudflare Dashboard -> Workers & Pages -> `plantpals` -> Settings -> Domains & Routes, ensure `plantpals.fromthenorth.ca` is bound (configured in `wrangler.toml` `routes`).

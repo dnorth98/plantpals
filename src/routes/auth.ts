@@ -34,6 +34,18 @@ import {
 } from "../lib/http.js";
 import type { Env, SessionContext } from "../types.js";
 
+export function isSiteAdmin(email: string, env: Env): boolean {
+  const raw = String(env.SITE_ADMIN_EMAILS || "").trim();
+  if (!raw) return false;
+  const target = String(email || "").trim().toLowerCase();
+  if (!target) return false;
+  return raw
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(target);
+}
+
 export async function resolveSession(request: Request, env: Env): Promise<SessionContext | null> {
   if (!env.DB) return null;
   const token = parseCookie(request, COOKIE_NAME);
@@ -107,6 +119,7 @@ export async function handleAuthRoutes(
         display_name: session.display_name,
         role: session.role,
         email_alerts_enabled: session.email_alerts_enabled,
+        is_site_admin: isSiteAdmin(session.email, env),
       },
       household: tenant,
       households: memberships.map((m) => ({

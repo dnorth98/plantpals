@@ -11,6 +11,7 @@ const state = {
   route: "plants",
   plantViewMode: "rooms",
   sensorFilter: "all",
+  adminTab: "households",
   selectedRoom: null,
   selectedDeviceId: null,
   telemetryHours: 168,
@@ -23,6 +24,7 @@ const $ = (sel) => document.querySelector(sel);
 const mainEl = $("#main-content");
 const navEl = $("#bottom-nav");
 const houseSelectEl = $("#household-select");
+const adminBtn = $("#admin-btn");
 const logoutBtn = $("#logout-btn");
 const alertBadgeEl = $("#nav-alert-badge");
 const toastEl = $("#toast");
@@ -94,11 +96,13 @@ function renderTopbar() {
   if (!state.user) {
     navEl.classList.add("hidden");
     houseSelectEl.classList.add("hidden");
+    adminBtn.classList.add("hidden");
     logoutBtn.classList.add("hidden");
     return;
   }
   navEl.classList.remove("hidden");
   logoutBtn.classList.remove("hidden");
+  adminBtn.classList.toggle("hidden", !state.user.is_site_admin);
   if (state.households.length > 0) {
     houseSelectEl.classList.remove("hidden");
     houseSelectEl.innerHTML = state.households
@@ -1039,6 +1043,132 @@ function renderSensorsView() {
   });
 }
 
+async function renderAdminView() {
+  setActiveNav("admin");
+  mainEl.innerHTML = `<div class="loading-state">Loading site admin overview...</div>`;
+  try {
+    const data = await api("/api/admin/overview");
+    const t = data.totals || {};
+
+    const kpis = `
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);">
+        <div class="kpi-box"><div class="kpi-val">${t.households ?? 0}</div><div class="kpi-lbl">Households</div></div>
+        <div class="kpi-box"><div class="kpi-val">${t.users ?? 0}</div><div class="kpi-lbl">Users</div></div>
+        <div class="kpi-box"><div class="kpi-val">${t.plantpals ?? 0}</div><div class="kpi-lbl">PlantPals</div></div>
+        <div class="kpi-box"><div class="kpi-val">${t.sprouts ?? 0}</div><div class="kpi-lbl">Sprouts</div></div>
+      </div>`;
+
+    const tabs = `
+      <div class="view-tabs" role="tablist">
+        <button type="button" class="view-tab ${state.adminTab === "households" ? "active" : ""}" data-atab="households">Households (${
+      data.households.length
+    })</button>
+        <button type="button" class="view-tab ${state.adminTab === "devices" ? "active" : ""}" data-atab="devices">All Sensors (${
+      data.devices.length
+    })</button>
+      </div>`;
+
+    let bodyHtml = "";
+    if (state.adminTab === "households") {
+      bodyHtml = data.households
+        .map(
+          (h) => `
+          <div class="sensor-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <strong style="font-size:15px;">🏠 ${esc(h.name)}</strong>
+                <span class="sensor-id-tag" style="margin-left:6px;">${esc(h.id)}</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="badge badge-ok">${h.device_count} sensors</span>
+                ${
+                  h.active_alerts > 0
+                    ? `<span class="badge badge-danger">${h.active_alerts} alerts</span>`
+                    : ""
+                }
+                ${
+                  h.id !== state.household?.id
+                    ? `<button type="button" class="btn btn-danger btn-sm admin-del-house" data-hid="${esc(
+                        h.id
+                      )}" data-hname="${esc(h.name)}">Delete</button>`
+                    : `<span class="badge badge-info">Active</span>`
+                }
+              </div>
+            </div>
+            <div class="child-list">
+              ${h.members
+                .map(
+                  (m) =>
+                    `<span class="room-chip">${esc(m.display_name)} (${esc(m.email)}) · ${esc(m.role)}</span>`
+                )
+                .join("")}
+            </div>
+          </div>`
+        )
+        .join("");
+    } else {
+      bodyHtml = data.devices
+        .map(
+          (d) => `
+          <div class="sensor-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <span class="sensor-id-tag">${esc(d.device_id)}</span>
+                <span class="room-pill" style="margin-left:6px;">🏠 ${esc(d.household_name)}</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                ${
+                  d.is_satellite
+                    ? `<span class="badge badge-info">🌱 Sprout · Port ${d.probe_channel}</span>`
+                    : `<span class="badge badge-ok">PlantPal</span>`
+                }
+                <button type="button" class="btn btn-danger btn-sm admin-del-dev" data-did="${esc(
+                  d.device_id
+                )}">Remove</button>
+              </div>
+            </div>
+            <div class="sensor-meta-grid">
+              <div>🌿 <strong>${esc(d.plant_name)}</strong> · 📍 ${esc(d.room || "Unassigned")}</div>
+              <div>💧 Moisture: <strong>${d.last_moisture_pct ?? "—"}%</strong></div>
+              <div>🔋 Battery: <strong>${d.last_battery_pct ?? "—"}%</strong></div>
+              <div>⏱ ${timeAgo(d.last_seen)} · <code>${esc(d.fw_version || "—")}</code></div>
+            </div>
+          </div>`
+        )
+        .join("");
+    }
+
+    mainEl.innerHTML = `<h2 style="margin-top:0;">🛡️ Site Admin</h2>${kpis}${tabs}${
+      bodyHtml || `<div class="card"><div class="loading-state">Nothing found.</div></div>`
+    }`;
+
+    document.querySelectorAll("[data-atab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.adminTab = btn.dataset.atab;
+        renderAdminView();
+      });
+    });
+    document.querySelectorAll(".admin-del-house").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm(`Delete household "${btn.dataset.hname}" and all its data?`)) return;
+        await api(`/api/admin/households/${encodeURIComponent(btn.dataset.hid)}`, { method: "DELETE" });
+        showToast("Household deleted");
+        renderAdminView();
+      });
+    });
+    document.querySelectorAll(".admin-del-dev").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm(`Remove sensor ${btn.dataset.did}?`)) return;
+        await api(`/api/admin/devices/${encodeURIComponent(btn.dataset.did)}`, { method: "DELETE" });
+        showToast("Sensor removed");
+        renderAdminView();
+      });
+    });
+  } catch (err) {
+    mainEl.innerHTML = `<div class="card">${esc(err.message)}</div>`;
+  }
+}
+
 function renderAlertsView() {
   setActiveNav("alerts");
   const rows = state.alerts
@@ -1224,6 +1354,8 @@ houseSelectEl.addEventListener("change", async (e) => {
   });
   await boot();
 });
+
+adminBtn.addEventListener("click", () => renderAdminView());
 
 logoutBtn.addEventListener("click", async () => {
   await api("/api/auth/logout", { method: "POST" });
