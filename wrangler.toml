@@ -3,13 +3,12 @@ main = "src/index.ts"
 compatibility_date = "2025-04-01"
 workers_dev = false
 keep_vars = true
-
-[observability]
-enabled = true
-
 routes = [
   { pattern = "plantpals.fromthenorth.ca", custom_domain = true }
 ]
+
+[observability]
+enabled = true
 
 [assets]
 directory = "./public"
