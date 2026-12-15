@@ -22,9 +22,11 @@ const state = {
 
 const $ = (sel) => document.querySelector(sel);
 const mainEl = $("#main-content");
-const navEl = $("#bottom-nav");
+const navEl = $("#primary-nav");
+const adminNavTab = $("#nav-admin-tab");
+const houseLabelEl = $("#household-label");
 const houseSelectEl = $("#household-select");
-const adminBtn = $("#admin-btn");
+const brandLink = $("#brand-link");
 const logoutBtn = $("#logout-btn");
 const alertBadgeEl = $("#nav-alert-badge");
 const toastEl = $("#toast");
@@ -95,15 +97,21 @@ function setActiveNav(route) {
 function renderTopbar() {
   if (!state.user) {
     navEl.classList.add("hidden");
+    houseLabelEl.classList.add("hidden");
     houseSelectEl.classList.add("hidden");
-    adminBtn.classList.add("hidden");
+    adminNavTab.classList.add("hidden");
     logoutBtn.classList.add("hidden");
     return;
   }
   navEl.classList.remove("hidden");
   logoutBtn.classList.remove("hidden");
-  adminBtn.classList.toggle("hidden", !state.user.is_site_admin);
-  if (state.households.length > 0) {
+  adminNavTab.classList.toggle("hidden", !state.user.is_site_admin);
+  if (state.households.length === 1) {
+    houseLabelEl.textContent = state.household?.name || state.households[0].name;
+    houseLabelEl.classList.remove("hidden");
+    houseSelectEl.classList.add("hidden");
+  } else if (state.households.length > 1) {
+    houseLabelEl.classList.add("hidden");
     houseSelectEl.classList.remove("hidden");
     houseSelectEl.innerHTML = state.households
       .map(
@@ -113,6 +121,9 @@ function renderTopbar() {
           )}</option>`
       )
       .join("");
+  } else {
+    houseLabelEl.classList.add("hidden");
+    houseSelectEl.classList.add("hidden");
   }
   const activeCount = state.alerts.filter((a) => a.status === "active").length;
   alertBadgeEl.textContent = String(activeCount);
@@ -1138,9 +1149,20 @@ async function renderAdminView() {
         .join("");
     }
 
-    mainEl.innerHTML = `<h2 style="margin-top:0;">🛡️ Site Admin</h2>${kpis}${tabs}${
+    mainEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+        <h2 style="margin:0;">🛡️ Site Admin</h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="admin-back-plants">&larr; Back to Plants</button>
+      </div>
+      ${kpis}${tabs}${
       bodyHtml || `<div class="card"><div class="loading-state">Nothing found.</div></div>`
     }`;
+
+    $("#admin-back-plants").addEventListener("click", () => {
+      state.plantViewMode = "rooms";
+      state.selectedRoom = null;
+      renderPlantsView();
+    });
 
     document.querySelectorAll("[data-atab]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1344,7 +1366,16 @@ document.querySelectorAll(".nav-item").forEach((btn) => {
     else if (r === "alerts") renderAlertsView();
     else if (r === "claim") renderClaimView();
     else if (r === "household") renderHouseholdView();
+    else if (r === "admin") renderAdminView();
   });
+});
+
+brandLink.addEventListener("click", (e) => {
+  e.preventDefault();
+  if (!state.user) return;
+  state.plantViewMode = "rooms";
+  state.selectedRoom = null;
+  renderPlantsView();
 });
 
 houseSelectEl.addEventListener("change", async (e) => {
@@ -1354,8 +1385,6 @@ houseSelectEl.addEventListener("change", async (e) => {
   });
   await boot();
 });
-
-adminBtn.addEventListener("click", () => renderAdminView());
 
 logoutBtn.addEventListener("click", async () => {
   await api("/api/auth/logout", { method: "POST" });

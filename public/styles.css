@@ -53,19 +53,24 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding-bottom: 76px;
 }
 
-.topbar {
+.sticky-header {
   position: sticky;
   top: 0;
   z-index: 30;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar {
+  max-width: 960px;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  gap: 10px;
+  padding: 10px 16px;
 }
 
 .brand {
@@ -85,15 +90,39 @@ body {
   gap: 8px;
 }
 
-.household-pill {
-  max-width: 155px;
-  padding: 6px 10px;
+.household-label {
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface-alt);
   color: var(--text);
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.household-pill {
+  width: auto;
+  max-width: 280px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+  .household-label,
+  .household-pill {
+    max-width: 150px;
+  }
 }
 
 .icon-btn {
@@ -115,6 +144,8 @@ body {
   font-weight: 600;
   cursor: pointer;
   padding: 6px 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .main-content {
@@ -552,57 +583,61 @@ input:focus, select:focus, textarea:focus {
   display: block;
 }
 
-.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 30;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
+.top-nav {
   background: var(--surface);
   border-top: 1px solid var(--border);
-  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+
+.top-nav-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  overflow-x: auto;
 }
 
 .nav-item {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
+  flex-direction: row;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
   border: none;
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
-  padding: 4px 0;
+  padding: 7px 12px;
+  border-radius: 10px;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
-.nav-item.active { color: var(--primary); }
-.nav-ico { font-size: 18px; }
-
-.nav-ico-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.nav-item:hover {
+  background: var(--surface-alt);
+  color: var(--text);
 }
+
+.nav-item.active {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.nav-ico { font-size: 15px; }
 
 .nav-badge {
-  position: absolute;
-  top: -4px;
-  right: -10px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
   border-radius: 999px;
   background: var(--danger);
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
 }
@@ -646,7 +681,7 @@ input:focus, select:focus, textarea:focus {
 
 .toast {
   position: fixed;
-  bottom: 84px;
+  bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
   background: var(--primary-dark);

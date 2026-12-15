@@ -16,52 +16,56 @@
 </head>
 <body>
   <div id="app" class="app-shell">
-    <header class="topbar">
-      <a href="#/" class="brand" id="brand-link">
-        <img src="/logo.svg" alt="PlantPals" width="32" height="32" />
-        <span class="brand-name">PlantPals</span>
-      </a>
-      <div class="topbar-actions">
-        <select id="household-select" class="household-pill hidden" aria-label="Switch household"></select>
-        <button id="admin-btn" class="icon-btn hidden" type="button" title="Site Admin" aria-label="Site Admin">
-          🛡️
-        </button>
-        <button id="theme-toggle" class="icon-btn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">
-          ◐
-        </button>
-        <button id="logout-btn" class="text-btn hidden" type="button">Sign out</button>
-      </div>
-    </header>
+    <div class="sticky-header">
+      <header class="topbar">
+        <a href="#/" class="brand" id="brand-link">
+          <img src="/logo.svg" alt="PlantPals" width="32" height="32" />
+          <span class="brand-name">PlantPals</span>
+        </a>
+        <div class="topbar-actions">
+          <span id="household-label" class="household-label hidden"></span>
+          <select id="household-select" class="household-pill hidden" aria-label="Switch household"></select>
+          <button id="theme-toggle" class="icon-btn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">
+            ◐
+          </button>
+          <button id="logout-btn" class="text-btn hidden" type="button">Sign out</button>
+        </div>
+      </header>
+
+      <nav id="primary-nav" class="top-nav hidden" aria-label="Primary navigation">
+        <div class="top-nav-inner">
+          <button type="button" class="nav-item" data-route="plants">
+            <span class="nav-ico">🌿</span>
+            <span class="nav-lbl">Plants</span>
+          </button>
+          <button type="button" class="nav-item" data-route="sensors">
+            <span class="nav-ico">📡</span>
+            <span class="nav-lbl">Sensors</span>
+          </button>
+          <button type="button" class="nav-item" data-route="alerts">
+            <span class="nav-ico">🔔</span>
+            <span class="nav-lbl">Alerts</span>
+            <span id="nav-alert-badge" class="nav-badge hidden">0</span>
+          </button>
+          <button type="button" class="nav-item" data-route="claim">
+            <span class="nav-ico">➕</span>
+            <span class="nav-lbl">Add Sensor</span>
+          </button>
+          <button type="button" class="nav-item" data-route="household">
+            <span class="nav-ico">🏠</span>
+            <span class="nav-lbl">Household</span>
+          </button>
+          <button type="button" class="nav-item hidden" id="nav-admin-tab" data-route="admin">
+            <span class="nav-ico">🛡️</span>
+            <span class="nav-lbl">Admin</span>
+          </button>
+        </div>
+      </nav>
+    </div>
 
     <main id="main-content" class="main-content">
       <div class="loading-state">Loading PlantPals...</div>
     </main>
-
-    <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Primary navigation">
-      <button type="button" class="nav-item" data-route="plants">
-        <span class="nav-ico">🌿</span>
-        <span class="nav-lbl">Plants</span>
-      </button>
-      <button type="button" class="nav-item" data-route="sensors">
-        <span class="nav-ico">📡</span>
-        <span class="nav-lbl">Sensors</span>
-      </button>
-      <button type="button" class="nav-item" data-route="alerts">
-        <span class="nav-ico-wrap">
-          <span class="nav-ico">🔔</span>
-          <span id="nav-alert-badge" class="nav-badge hidden">0</span>
-        </span>
-        <span class="nav-lbl">Alerts</span>
-      </button>
-      <button type="button" class="nav-item" data-route="claim">
-        <span class="nav-ico">➕</span>
-        <span class="nav-lbl">Add</span>
-      </button>
-      <button type="button" class="nav-item" data-route="household">
-        <span class="nav-ico">🏠</span>
-        <span class="nav-lbl">Household</span>
-      </button>
-    </nav>
   </div>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
